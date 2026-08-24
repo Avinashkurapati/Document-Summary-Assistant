@@ -12,7 +12,6 @@ import { GlassCard } from "@/components/ui/glass-card";
 import { GlassButton } from "@/components/ui/glass-button";
 import { GlassBadge } from "@/components/ui/glass-badge";
 import { SummarySkeleton } from "@/components/ui/skeleton-loader";
-import { ProcessingModal } from "@/components/ui/processing-modal";
 import { useDocumentStore } from "@/store/use-document-store";
 
 export default function SuggestionsPage() {
@@ -25,11 +24,6 @@ export default function SuggestionsPage() {
   if (!improvements && isAnalyzingImprovements) {
     return (
       <div className="max-w-5xl mx-auto px-4 md:px-6 space-y-6">
-        <ProcessingModal
-          isOpen={true}
-          title="Auditing Editorial Quality & Tone"
-          subtitle="Auditing genuine issues strictly based on the uploaded document..."
-        />
         <SummarySkeleton />
       </div>
     );
@@ -82,11 +76,6 @@ export default function SuggestionsPage() {
 
   return (
     <div className="max-w-5xl mx-auto px-4 md:px-6 space-y-8">
-      <ProcessingModal
-        isOpen={isAnalyzingImprovements}
-        title="Auditing Editorial Quality & Tone"
-        subtitle="Auditing genuine issues strictly based on the uploaded document..."
-      />
 
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-black/5 dark:border-white/10">

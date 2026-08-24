@@ -2,13 +2,12 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, CheckCircle2, Copy, Check, Globe } from "lucide-react";
+import { ArrowRight, CheckCircle2, Copy, Check, Globe, Loader2 } from "lucide-react";
 import { DropzoneArea } from "@/components/upload/dropzone-area";
 import { OCRProgress } from "@/components/upload/ocr-progress";
 import { GlassCard } from "@/components/ui/glass-card";
 import { GlassButton } from "@/components/ui/glass-button";
 import { GlassBadge } from "@/components/ui/glass-badge";
-import { ProcessingModal } from "@/components/ui/processing-modal";
 import { useToast } from "@/components/ui/toast";
 import { useDocumentStore } from "@/store/use-document-store";
 import { useHistoryStore } from "@/store/use-history-store";
@@ -122,42 +121,37 @@ export default function UploadPage() {
         body: JSON.stringify({ text: doc.extractedText }),
       }).then((r) => r.json());
 
-      const [summaryData, improvData] = await Promise.all([
-        summaryPromise,
-        improvPromise,
-      ]);
-
+      // Navigate as soon as summary is ready for ultra-fast response
+      const summaryData = await summaryPromise;
       if (summaryData.success) {
         setSummary(summaryData.summary);
       }
-      if (improvData.success) {
-        setImprovements(improvData.improvements);
-      }
-
-      // Add to persistent history vault
-      if (summaryData.success && improvData.success) {
-        addItem(doc, summaryData.summary, improvData.improvements);
-      }
-
+      setIsSummarizing(false);
       router.push("/summary");
+
+      // Complete improvements in the background without blocking the UI
+      improvPromise.then((improvData) => {
+        if (improvData.success) {
+          setImprovements(improvData.improvements);
+          if (summaryData.success) {
+            addItem(doc, summaryData.summary, improvData.improvements);
+          }
+        }
+      }).catch((e) => {
+        console.warn("Background improvements failed:", e);
+      }).finally(() => {
+        setIsAnalyzingImprovements(false);
+      });
     } catch (err: any) {
       console.error("AI Generation failed:", err);
-      toast({
-        title: "Generation Notice",
-        description: "Falling back to local high-speed intelligence engine.",
-        type: "info",
-      });
-      router.push("/summary");
-    } finally {
       setIsSummarizing(false);
       setIsAnalyzingImprovements(false);
+      router.push("/summary");
     }
   };
 
   return (
     <div className="max-w-4xl mx-auto px-4 md:px-6 space-y-8">
-      {/* Dynamic Processing Modal when Gemini is synthesizing */}
-      <ProcessingModal isOpen={isSummarizing || isAnalyzingImprovements} />
 
       {/* Header */}
       <div className="text-center space-y-2">
@@ -231,9 +225,21 @@ export default function UploadPage() {
                 variant="primary"
                 size="md"
                 onClick={() => handleGenerateAI()}
-                rightIcon={<ArrowRight className="w-4 h-4" />}
+                disabled={isSummarizing || isAnalyzingImprovements}
+                leftIcon={
+                  (isSummarizing || isAnalyzingImprovements) ? (
+                    <Loader2 className="w-4 h-4 animate-spin text-white" />
+                  ) : undefined
+                }
+                rightIcon={
+                  !(isSummarizing || isAnalyzingImprovements) ? (
+                    <ArrowRight className="w-4 h-4" />
+                  ) : undefined
+                }
               >
-                Synthesize Document
+                {(isSummarizing || isAnalyzingImprovements)
+                  ? "Synthesizing Document..."
+                  : "Synthesize Document"}
               </GlassButton>
             </div>
           </div>

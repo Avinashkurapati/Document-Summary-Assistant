@@ -5,6 +5,7 @@ import { isGeminiConfigured } from "@/lib/gemini";
 import { ToneType } from "@/types/document";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 export async function POST(req: NextRequest) {
   let text = "";

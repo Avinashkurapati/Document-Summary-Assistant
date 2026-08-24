@@ -19,7 +19,6 @@ export function ProcessingModal({
 }: ProcessingModalProps) {
   const [mounted, setMounted] = useState(false);
   const [activeStep, setActiveStep] = useState(0);
-  const [elapsed, setElapsed] = useState(0);
 
   const steps = [
     { title: "Standardizing & Normalizing Document Text", icon: Zap },
@@ -32,41 +31,32 @@ export function ProcessingModal({
     setMounted(true);
   }, []);
 
-  // Lock both html and body scroll when modal is active and ensure zero offset
+  // Bulletproof screen lock: hides background scroll and ensures zero offset
   useEffect(() => {
     if (isOpen) {
       document.documentElement.style.overflow = "hidden";
       document.body.style.overflow = "hidden";
-      document.body.style.touchAction = "none";
     } else {
       document.documentElement.style.overflow = "";
       document.body.style.overflow = "";
-      document.body.style.touchAction = "";
     }
     return () => {
       document.documentElement.style.overflow = "";
       document.body.style.overflow = "";
-      document.body.style.touchAction = "";
     };
   }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) {
       setActiveStep(0);
-      setElapsed(0);
       return;
     }
 
-    const timer = setInterval(() => {
-      setElapsed((prev) => +(prev + 0.1).toFixed(1));
-    }, 100);
-
     const stepInterval = setInterval(() => {
       setActiveStep((prev) => (prev < steps.length - 1 ? prev + 1 : prev));
-    }, 600);
+    }, 450);
 
     return () => {
-      clearInterval(timer);
       clearInterval(stepInterval);
     };
   }, [isOpen, steps.length]);
@@ -75,45 +65,57 @@ export function ProcessingModal({
 
   return createPortal(
     <AnimatePresence>
+      {/* Full-screen dedicated processing backdrop that covers 100% of the screen in the dead center */}
       <div
-        className="fixed inset-0 top-0 left-0 right-0 bottom-0 w-screen h-screen z-[999999] flex items-center justify-center p-4 bg-black/60 backdrop-blur-md overflow-hidden"
-        style={{ margin: 0, padding: "1rem" }}
+        className="fixed inset-0 z-[999999] flex items-center justify-center p-4 bg-slate-950/95 backdrop-blur-2xl overflow-hidden"
+        style={{
+          position: "fixed",
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          width: "100vw",
+          height: "100vh",
+          zIndex: 999999,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+        }}
       >
         <motion.div
-          initial={{ scale: 0.94, opacity: 0 }}
+          initial={{ scale: 0.95, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
-          exit={{ scale: 0.94, opacity: 0 }}
-          transition={{ duration: 0.18, ease: "easeOut" }}
-          className="w-full max-w-sm sm:max-w-md rounded-3xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-3xl border border-white/70 dark:border-white/15 p-5 sm:p-6 shadow-2xl space-y-4 text-center relative overflow-hidden select-none m-auto"
-          style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
+          exit={{ scale: 0.95, opacity: 0 }}
+          transition={{ duration: 0.15, ease: "easeOut" }}
+          className="w-full max-w-sm sm:max-w-md rounded-3xl bg-slate-900/95 backdrop-blur-3xl border border-white/15 p-6 shadow-2xl space-y-4 text-center relative overflow-hidden select-none"
+          style={{ margin: "auto", scrollbarWidth: "none", msOverflowStyle: "none" }}
         >
           {/* Ambient luminous glow */}
-          <div className="absolute top-[-20%] left-[-20%] w-40 h-40 rounded-full bg-blue-500/15 blur-3xl pointer-events-none" />
-          <div className="absolute bottom-[-20%] right-[-20%] w-40 h-40 rounded-full bg-purple-500/15 blur-3xl pointer-events-none" />
+          <div className="absolute top-[-20%] left-[-20%] w-44 h-44 rounded-full bg-blue-500/20 blur-3xl pointer-events-none" />
+          <div className="absolute bottom-[-20%] right-[-20%] w-44 h-44 rounded-full bg-purple-500/20 blur-3xl pointer-events-none" />
 
           {/* Animated Glowing AI Core */}
           <div className="relative mx-auto w-14 h-14 flex items-center justify-center">
-            <div className="absolute inset-0 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 blur-md opacity-60 animate-pulse" />
-            <div className="relative w-12 h-12 rounded-2xl bg-gradient-to-tr from-blue-600 via-indigo-500 to-purple-600 flex items-center justify-center text-white shadow-lg shadow-blue-500/30">
+            <div className="absolute inset-0 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 blur-md opacity-70 animate-pulse" />
+            <div className="relative w-12 h-12 rounded-2xl bg-gradient-to-tr from-blue-600 via-indigo-500 to-purple-600 flex items-center justify-center text-white shadow-lg shadow-blue-500/40">
               <Loader2 className="w-6 h-6 animate-spin" />
             </div>
           </div>
 
           <div className="space-y-1">
-            <div className="flex items-center justify-center gap-2">
+            <div className="flex items-center justify-center">
               <GlassBadge variant="cyan" size="sm">AI Processing</GlassBadge>
-              <span className="text-xs font-mono text-muted-foreground">{elapsed}s elapsed</span>
             </div>
-            <h3 className="text-base sm:text-lg font-bold tracking-tight text-foreground">
+            <h3 className="text-lg font-bold tracking-tight text-white">
               {title}
             </h3>
-            <p className="text-xs text-muted-foreground max-w-xs mx-auto leading-relaxed">
+            <p className="text-xs text-slate-400 max-w-xs mx-auto leading-relaxed">
               {subtitle}
             </p>
           </div>
 
           {/* Live Dynamic Steps */}
-          <div className="space-y-1.5 text-left bg-black/5 dark:bg-white/5 p-3 rounded-2xl border border-black/5 dark:border-white/10">
+          <div className="space-y-1.5 text-left bg-white/5 p-3 rounded-2xl border border-white/10">
             {steps.map((step, idx) => {
               const isCompleted = activeStep > idx;
               const isCurrent = activeStep === idx;
@@ -122,20 +124,20 @@ export function ProcessingModal({
               return (
                 <div
                   key={idx}
-                  className={`flex items-center justify-between p-1.5 px-2 rounded-xl transition-colors ${
+                  className={`flex items-center justify-between p-1.5 px-2.5 rounded-xl transition-colors ${
                     isCurrent
-                      ? "bg-white dark:bg-slate-800 shadow-sm"
-                      : "opacity-60"
+                      ? "bg-white/10 text-white shadow-sm"
+                      : "opacity-60 text-slate-300"
                   }`}
                 >
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2.5">
                     <div
                       className={`w-5 h-5 rounded-lg flex items-center justify-center text-[10px] ${
                         isCompleted
-                          ? "bg-emerald-500/10 text-emerald-500"
+                          ? "bg-emerald-500/20 text-emerald-400"
                           : isCurrent
-                          ? "bg-blue-500/10 text-blue-500"
-                          : "bg-black/5 dark:bg-white/10 text-muted-foreground"
+                          ? "bg-blue-500/20 text-blue-400"
+                          : "bg-white/10 text-slate-400"
                       }`}
                     >
                       <StepIcon className="w-3 h-3" />
@@ -143,10 +145,10 @@ export function ProcessingModal({
                     <span
                       className={`text-xs ${
                         isCurrent
-                          ? "text-foreground font-semibold"
+                          ? "text-white font-semibold"
                           : isCompleted
-                          ? "text-foreground font-normal"
-                          : "text-muted-foreground font-normal"
+                          ? "text-slate-200 font-normal"
+                          : "text-slate-400 font-normal"
                       }`}
                     >
                       {step.title}
@@ -155,11 +157,11 @@ export function ProcessingModal({
 
                   <div>
                     {isCompleted ? (
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
                     ) : isCurrent ? (
-                      <Loader2 className="w-3.5 h-3.5 text-blue-500 animate-spin" />
+                      <Loader2 className="w-3.5 h-3.5 text-blue-400 animate-spin" />
                     ) : (
-                      <div className="w-1.5 h-1.5 rounded-full bg-muted-foreground/30 mr-1" />
+                      <div className="w-1.5 h-1.5 rounded-full bg-slate-600 mr-1" />
                     )}
                   </div>
                 </div>
@@ -168,9 +170,9 @@ export function ProcessingModal({
           </div>
 
           {/* Bottom telemetry */}
-          <div className="flex items-center justify-center gap-2 text-[10px] text-muted-foreground pt-0.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
-            <span>Processing structured document synthesis...</span>
+          <div className="flex items-center justify-center gap-2 text-[11px] text-slate-400 pt-0.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
+            <span>High-speed synthesis in progress...</span>
           </div>
         </motion.div>
       </div>

@@ -26,7 +26,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning className="dark">
-      <body className={`${inter.variable} font-sans min-h-screen flex flex-col relative`}>
+      <body className={`${inter.variable} font-sans min-h-screen flex flex-col`}>
         <ToastProvider>
           {/* Instant Non-blocking 3D WebGL Background */}
           <ClientScene />

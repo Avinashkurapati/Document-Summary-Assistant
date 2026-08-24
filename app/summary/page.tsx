@@ -18,7 +18,6 @@ import { OriginalTextDrawer } from "@/components/summary/original-text-drawer";
 import { SummarySkeleton } from "@/components/ui/skeleton-loader";
 import { GlassCard } from "@/components/ui/glass-card";
 import { GlassButton } from "@/components/ui/glass-button";
-import { ProcessingModal } from "@/components/ui/processing-modal";
 import { useDocumentStore } from "@/store/use-document-store";
 import { useToast } from "@/components/ui/toast";
 
@@ -103,7 +102,6 @@ export default function SummaryPage() {
   if (isSummarizing && !summary) {
     return (
       <div className="max-w-5xl mx-auto px-4 md:px-6 space-y-6">
-        <ProcessingModal isOpen={true} />
         <SummarySkeleton />
       </div>
     );
@@ -134,11 +132,6 @@ export default function SummaryPage() {
 
   return (
     <div className="max-w-5xl mx-auto px-4 md:px-6 space-y-8">
-      <ProcessingModal
-        isOpen={isSummarizing}
-        title="Regenerating Executive Summary"
-        subtitle="Analyzing instructions and re-synthesizing key takeaways with Neural AI..."
-      />
 
       {/* Header & Export Bar */}
       {currentDocument && summary && (

@@ -2,11 +2,6 @@ import { GoogleGenAI } from "@google/genai";
 
 /**
  * Load all Gemini API keys from environment variables.
- *
- * Example:
- * GEMINI_API_KEY_1=AIza...
- * GEMINI_API_KEY_2=AIza...
- * GEMINI_API_KEY_3=AIza...
  */
 const GEMINI_API_KEYS = Object.entries(process.env)
   .filter(([key]) => /^GEMINI_API_KEY(_\d+)?$/.test(key))
@@ -18,10 +13,9 @@ const GEMINI_API_KEYS = Object.entries(process.env)
  */
 export const GEMINI_CANDIDATE_MODELS = [
   process.env.GEMINI_MODEL,
-  "gemini-2.0-flash",
   "gemini-2.5-flash",
   "gemini-1.5-flash",
-  "gemini-3.7-flash",
+  "gemini-2.0-flash",
 ].filter((model): model is string => Boolean(model));
 
 /**
@@ -68,9 +62,6 @@ export async function generateContentWithFallback(
 
   for (const apiKey of GEMINI_API_KEYS) {
     if (!isKeyAvailable(apiKey)) {
-      console.log(
-        `Skipping API key ${apiKey.slice(0, 8)}... (cooldown active)`
-      );
       continue;
     }
 
@@ -79,106 +70,45 @@ export async function generateContentWithFallback(
     });
 
     for (const modelName of GEMINI_CANDIDATE_MODELS) {
-      for (let retry = 0; retry < 2; retry++) {
-        try {
-          console.log(
-            `Trying model: ${modelName} using key ${apiKey.slice(0, 8)}...`
-          );
+      try {
+        console.log(`Querying model: ${modelName}...`);
 
-          const response = await genAI.models.generateContent({
-            model: modelName,
-            contents: prompt,
-            config: {
-              temperature: 0.2,
-              topP: 0.95,
-              responseMimeType: "application/json",
-            },
-          });
+        const response = await genAI.models.generateContent({
+          model: modelName,
+          contents: prompt,
+          config: {
+            temperature: 0.2,
+            topP: 0.9,
+            maxOutputTokens: 1500,
+            responseMimeType: "application/json",
+          },
+        });
 
-          const text = response.text;
+        const text = response?.text;
 
-          if (text?.trim()) {
-            console.log(
-              `Success: ${modelName} using key ${apiKey.slice(0, 8)}...`
-            );
-
-            return text;
-          }
-
-          console.warn(`${modelName} returned an empty response.`);
-          break;
-        } catch (err: any) {
-          lastError = err;
-
-          const code = err?.error?.code;
-          const status = err?.error?.status;
-
-          console.warn(
-            `Model ${modelName} failed (code=${code}, status=${status})`
-          );
-
-          /**
-           * Model doesn't exist.
-           * Try next model immediately.
-           */
-          if (code === 404) {
-            break;
-          }
-
-          /**
-           * Quota exhausted.
-           * Cool down this key and immediately try next key.
-           */
-          if (status === "RESOURCE_EXHAUSTED") {
-            let cooldownSeconds = 60;
-
-            try {
-              const retryInfo = err?.error?.details?.find(
-                (d: any) =>
-                  d["@type"] ===
-                  "type.googleapis.com/google.rpc.RetryInfo"
-              );
-
-              if (retryInfo?.retryDelay) {
-                cooldownSeconds = parseInt(retryInfo.retryDelay);
-              }
-            } catch { }
-
-            console.warn(
-              `Quota exhausted. Cooling down API key for ${cooldownSeconds}s`
-            );
-
-            cooldownKey(apiKey, cooldownSeconds);
-
-            // stop trying models for this key
-            break;
-          }
-
-          /**
-           * Retry transient server errors.
-           */
-          if (
-            code === 429 ||
-            code === 500 ||
-            code === 503
-          ) {
-            const delay = (retry + 1) * 600;
-
-            console.log(
-              `Retry ${retry + 1}/2 after ${delay}ms`
-            );
-
-            await sleep(delay);
-
-            continue;
-          }
-
-          /**
-           * Any other error:
-           * try next model.
-           */
-          break;
+        if (text?.trim()) {
+          console.log(`Success from model: ${modelName}`);
+          return text;
         }
+      } catch (err: any) {
+        lastError = err;
+
+        const code = err?.error?.code;
+        const status = err?.error?.status;
+
+        console.warn(`Model ${modelName} error:`, err?.message || err);
+
+        if (status === "RESOURCE_EXHAUSTED") {
+          cooldownKey(apiKey, 60);
+          break; // Try next key
+        }
+
+        if (code === 429 || code === 500 || code === 503) {
+          await sleep(500);
+          continue;
+        }
+
+        // Otherwise continue to next candidate model
       }
     }
   }
