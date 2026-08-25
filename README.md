@@ -1,6 +1,6 @@
 # AuraDoc AI — Intelligent Document Summary & Quality Studio
 
-> **A production-ready full-stack document intelligence application** engineered with **Next.js 15**, **React 19**, **TypeScript**, **Tailwind CSS**, **Framer Motion**, **Three.js / React Three Fiber**, and **Google Gemini API**, crafted in an **Apple iOS 26 / VisionOS Liquid Glass** design aesthetic.
+> **A production-ready full-stack document intelligence application** engineered with **Next.js 15**, **React 18**, **TypeScript**, **Tailwind CSS**, **Framer Motion**, **Three.js / React Three Fiber**, and **Google Gemini API**, crafted in an **Apple iOS 26 / VisionOS Liquid Glass** design aesthetic.
 
 ---
 
@@ -29,7 +29,7 @@
 ```
                                   ┌────────────────────────┐
                                   │   Next.js 15 Frontend   │
-                                  │ (App Router, React 19) │
+                                  │ (App Router, React 18) │
                                   └───────────┬────────────┘
                                               │
                     ┌─────────────────────────┼─────────────────────────┐
@@ -53,7 +53,7 @@
                                               │
                                    ┌──────────▼──────────┐
                                    │  Google Gemini API  │
-                                   │  (gemini-1.5-flash) │
+                                   │  (gemini-3.5-flash) │
                                    └─────────────────────┘
 ```
 
